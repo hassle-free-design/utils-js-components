@@ -9,6 +9,7 @@
             this.showMore_init();
             this.loadMore_init();
             this.copyToClipboard_init();
+            this.selectGoTo_init();
         },
         
         // ==========================================
@@ -164,18 +165,19 @@
 			
 			// Find and move feedback elements into wrapper
 			var $wrapper = $input.parent('.password-toggle-wrapper');
-			var $invalidFeedback = $input.next('.invalid-feedback');
-			var $validFeedback = $input.next('.valid-feedback');
+			// var $formGroup = $wrapper.closest('.form-group');
+			// var $invalidFeedback = $formGroup.find('.invalid-feedback');
+			// var $validFeedback = $formGroup.find('.valid-feedback');
 
-			if ($invalidFeedback.length) {
-				$wrapper.append($invalidFeedback);
-			}
-			if ($validFeedback.length) {
-				$wrapper.append($validFeedback);
-			}
+			// if ($invalidFeedback.length) {
+				// $wrapper.append($invalidFeedback);
+			// }
+			// if ($validFeedback.length) {
+				// $wrapper.append($validFeedback);
+			// }
             
             // Create toggle button with icons
-            var $button = $('<button type="button" class="' + btnClass + '" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: none; background: transparent; cursor: pointer; padding: 5px;"></button>');
+            var $button = $('<button type="button" class="' + btnClass + '" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: none; background: #fff; cursor: pointer; padding: 5px;"></button>');
             
             // Create eye icons (using Bootstrap Icons by default)
             var $eyeOff = $('<i class="bi bi-eye"></i>');
@@ -476,6 +478,103 @@
                 $btn.text(originalText);
             }, duration);
             $btn.data('ujs-copy-timeout', timeoutId);
+        },
+		
+		// ==========================================
+        // FEATURE: Select Go To
+        // ==========================================
+        selectGoTo_init: function() {
+            var self = this;
+            
+            $(document).on('change', 'select[ujs-select-go-to]', function(e) {
+                e.preventDefault();
+                self.selectGoTo_change($(this));
+            });
+        },
+        
+        selectGoTo_change: function($select) {
+            var self = this;
+            var $option = $select.find(':selected');
+            
+            var hasParamsAttr = $option.is('[data-params]');
+            var rawParams = $option.attr('data-params');
+            var dataUrl = $option.attr('data-url') || null;
+            
+            var paramsObj = hasParamsAttr ? self.selectGoTo_parseParams(rawParams, $option) : null;
+            
+            var url = self.selectGoTo_buildURL(paramsObj, hasParamsAttr, dataUrl);
+            
+            self.selectGoTo_navigate($select, url);
+        },
+        
+        // Safely parses the data-params JSON string. Returns null (and warns) if invalid.
+        selectGoTo_parseParams: function(rawParams, $option) {
+            if (!rawParams) {
+                return {};
+            }
+            
+            try {
+                return JSON.parse(rawParams);
+            } catch (e) {
+                console.warn('UtilsJsComponents: could not parse data-params as JSON:', rawParams, $option[0]);
+                return null;
+            }
+        },
+        
+        // Builds the destination URL from current location (or data-url) + params object.
+        // hasParamsAttr: whether the selected option had a data-params attribute at all
+        // (distinguishes "no params attr, empty value -> clear everything" from "data-params with specific keys")
+        selectGoTo_buildURL: function(paramsObj, hasParamsAttr, dataUrl) {
+            var baseUrl = dataUrl || (window.location.protocol + '//' + window.location.host + window.location.pathname);
+            var baseSearch = dataUrl ? (dataUrl.split('?')[1] || '') : window.location.search;
+            
+            if (dataUrl && dataUrl.indexOf('?') !== -1) {
+                baseUrl = dataUrl.split('?')[0];
+            }
+            
+            var searchParams = new URLSearchParams(baseSearch);
+            
+            if (!hasParamsAttr) {
+                // No data-params attribute at all -> option like value="" (--All--) -> clear every param
+                searchParams = new URLSearchParams();
+            } else if (paramsObj) {
+                // Has data-params -> merge/replace/delete only the listed keys
+                Object.keys(paramsObj).forEach(function(key) {
+                    var val = paramsObj[key];
+                    
+                    if (val === null || val === '') {
+                        searchParams.delete(key);
+                    } else if (searchParams.has(key)) {
+                        searchParams.set(key, val);
+                    } else {
+                        searchParams.append(key, val);
+                    }
+                });
+            }
+            // if paramsObj is null (JSON parse failed), we just keep baseSearch untouched
+            
+            var queryString = searchParams.toString();
+            return baseUrl + (queryString ? '?' + queryString : '');
+        },
+        
+        selectGoTo_navigate: function($select, url) {
+            var usePush = $select.attr('ujs-push-url') !== undefined;
+            var useReplace = $select.attr('ujs-replace-url') !== undefined;
+            var callbackName = $select.attr('ujs-goto-callback');
+            
+            if (usePush || useReplace) {
+                if (usePush) {
+                    window.history.pushState({}, '', url);
+                } else {
+                    window.history.replaceState({}, '', url);
+                }
+                
+                if (callbackName && typeof window[callbackName] === 'function') {
+                    window[callbackName](url, $select);
+                }
+            } else {
+                window.location = url;
+            }
         }
     };
     

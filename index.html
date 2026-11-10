@@ -84,6 +84,10 @@
             border-left: 5px solid #0dcaf0;
         }
         
+        .feature-section.select-go-to {
+            border-left: 5px solid #d63384;
+        }
+        
         .feature-section h2 {
             color: #212529;
             margin-bottom: 15px;
@@ -148,6 +152,7 @@
                         <a class="nav-link" href="#feature-show-more">Show More / Less</a>
                         <a class="nav-link" href="#feature-load-more">Load More</a>
                         <a class="nav-link" href="#feature-copy-clipboard">Copy to Clipboard</a>
+                        <a class="nav-link" href="#feature-select-go-to">Select Go To</a>
                     </div>
                 </nav>
             </div>
@@ -501,19 +506,21 @@
                                 <div class="card" style="max-width: 400px;">
                                     <div class="card-body">
                                         <h5 class="card-title text-center mb-4">Sign In</h5>
-                                        <form>
-                                            <div class="mb-3">
+                                        <form class="needs-bs-validation" novalidate>
+                                            <div class="form-group mb-3">
                                                 <label class="form-label">Email</label>
-                                                <input type="email" class="form-control" placeholder="Enter email" />
+                                                <input type="email" class="form-control" placeholder="Enter email" required />
+												<div class="invalid-feedback">Cannot be empty! Valid email required.</div>
                                             </div>
-                                            <div class="mb-3">
+                                            <div class="form-group mb-3">
                                                 <label class="form-label">Password</label>
                                                 <input type="password" 
                                                        class="form-control" 
                                                        ujs-pass-show-hide 
-                                                       placeholder="Enter password" />
+                                                       placeholder="Enter password"  required />
+												<div class="invalid-feedback">Cannot be empty!</div>
                                             </div>
-                                            <div class="mb-3 form-check">
+                                            <div class="form-group mb-3 form-check">
                                                 <input type="checkbox" class="form-check-input" id="rememberMe">
                                                 <label class="form-check-label" for="rememberMe">Remember me</label>
                                             </div>
@@ -801,6 +808,141 @@
 
                 </section>
 
+                <!-- ==========================================
+                     FEATURE: SELECT GO TO
+                     ========================================== -->
+                <section id="feature-select-go-to" class="feature-section select-go-to">
+                    <h2><i class="bi bi-signpost-split"></i> Select Go To</h2>
+                    <p class="feature-description">
+                        Turn a plain <code>&lt;select&gt;</code> into a URL/filter navigator. On <code>change</code>, it reads the selected <code>&lt;option&gt;</code>'s <code>data-params</code> (a JSON object of query params to set) and/or <code>data-url</code>, then navigates there � or just updates the address bar without reloading.
+                    </p>
+
+                    <!-- Example 1: Basic data-params -->
+                    <div class="example-card card">
+                        <div class="card-body">
+                            <h3 class="card-title h5">Basic Usage - Set/Replace a Query Param</h3>
+                            <p class="text-muted">
+                                Add <code>ujs-select-go-to</code> to the <code>&lt;select&gt;</code>. Each <code>&lt;option&gt;</code> carries its own
+                                <code>data-params</code> as a JSON string. Selecting an option navigates to the current page with that param set (added, or replaced if it already exists in the URL).
+                            </p>
+
+                            <div class="demo-area">
+                                <label class="form-label">Month filter</label>
+                                <select class="form-select" style="max-width: 250px;" ujs-select-go-to>
+                                    <option value="">-- All months --</option>
+                                    <option value="01" data-params='{"luna": "01"}'>January</option>
+                                    <option value="02" data-params='{"luna": "02"}'>February</option>
+                                    <option value="03" data-params='{"luna": "03"}'>March</option>
+                                </select>
+                            </div>
+
+                            <pre><code class="language-html">&lt;select ujs-select-go-to&gt;
+    &lt;option value=""&gt;-- All months --&lt;/option&gt;
+    &lt;option value="01" data-params='{"luna": "01"}'&gt;January&lt;/option&gt;
+    &lt;option value="02" data-params='{"luna": "02"}'&gt;February&lt;/option&gt;
+&lt;/select&gt;
+
+&lt;!-- PHP equivalent --&gt;
+&lt;option value="&lt;?= $k; ?&gt;" data-params='&lt;?= json_encode(["luna" =&gt; $k]); ?&gt;'&gt;
+    &lt;?= $item; ?&gt;
+&lt;/option&gt;</code></pre>
+                        </div>
+                    </div>
+
+                    <!-- Example 2: Clearing params -->
+                    <div class="example-card card">
+                        <div class="card-body">
+                            <h3 class="card-title h5">Clearing Query Params</h3>
+                            <p class="text-muted">
+                                Two ways to clear params: an option with <strong>no <code>data-params</code> at all</strong> (like the plain <code>--All--</code> option above) clears
+                                <strong>every</strong> param from the URL. An option whose <code>data-params</code> sets a specific key to <code>null</code> or <code>""</code>
+                                clears <strong>only that key</strong>, leaving other params (like a <code>year</code> set elsewhere on the page) untouched.
+                            </p>
+
+                            <div class="demo-area">
+                                <label class="form-label">Category filter (clears only "cat", keeps other params)</label>
+                                <select class="form-select" style="max-width: 250px;" ujs-select-go-to>
+                                    <option value="" data-params='{"cat": null}'>-- Clear category only --</option>
+                                    <option value="books" data-params='{"cat": "books"}'>Books</option>
+                                    <option value="games" data-params='{"cat": "games"}'>Games</option>
+                                </select>
+                            </div>
+
+                            <pre><code class="language-html">&lt;!-- clears only "cat", other URL params stay --&gt;
+&lt;option value="" data-params='{"cat": null}'&gt;-- Clear category only --&lt;/option&gt;
+
+&lt;!-- clears EVERY param (no data-params attribute at all) --&gt;
+&lt;option value=""&gt;-- Reset all filters --&lt;/option&gt;</code></pre>
+                        </div>
+                    </div>
+
+                    <!-- Example 3: data-url -->
+                    <div class="example-card card">
+                        <div class="card-body">
+                            <h3 class="card-title h5">Navigate to a Different Page (<code>data-url</code>)</h3>
+                            <p class="text-muted">
+                                Use <code>data-url</code> to send the user to a completely different page instead of the current one. If <code>data-params</code>
+                                is also present, it's still applied on top of that URL.
+                            </p>
+
+                            <div class="demo-area">
+                                <label class="form-label">Quick jump</label>
+                                <select class="form-select" style="max-width: 250px;" ujs-select-go-to>
+                                    <option value="">-- Jump to --</option>
+                                    <option value="docs" data-url="https://example.com/docs">Documentation</option>
+                                    <option value="report" data-url="https://example.com/report.php" data-params='{"month": "05"}'>May report</option>
+                                </select>
+                            </div>
+
+                            <pre><code class="language-html">&lt;option value="docs" data-url="https://example.com/docs"&gt;
+    Documentation
+&lt;/option&gt;
+
+&lt;!-- data-url + data-params combined --&gt;
+&lt;option value="report" 
+        data-url="https://example.com/report.php" 
+        data-params='{"month": "05"}'&gt;
+    May report
+&lt;/option&gt;</code></pre>
+                        </div>
+                    </div>
+
+                    <!-- Example 4: push/replace state + callback -->
+                    <div class="example-card card">
+                        <div class="card-body">
+                            <h3 class="card-title h5">Update URL Without Reloading (<code>ujs-push-url</code> / <code>ujs-replace-url</code>)</h3>
+                            <p class="text-muted">
+                                By default, selecting an option does a full page navigation. Add <code>ujs-push-url</code> (adds a new browser history entry) or
+                                <code>ujs-replace-url</code> (replaces the current entry) on the <code>&lt;select&gt;</code> to only update the address bar, with no reload.
+                                Optionally provide <code>ujs-goto-callback</code> with the name of a global function to run right after the URL updates.
+                            </p>
+
+                            <div class="demo-area">
+                                <label class="form-label">Sort (no page reload)</label>
+                                <select class="form-select" style="max-width: 250px;" ujs-select-go-to ujs-replace-url ujs-goto-callback="onSortChanged">
+                                    <option value="">-- Default order --</option>
+                                    <option value="asc" data-params='{"sort": "asc"}'>Price: Low to High</option>
+                                    <option value="desc" data-params='{"sort": "desc"}'>Price: High to Low</option>
+                                </select>
+                                <div id="sortCallbackOutput" class="form-text"></div>
+                            </div>
+
+                            <pre><code class="language-html">&lt;select ujs-select-go-to ujs-replace-url ujs-goto-callback="onSortChanged"&gt;
+    &lt;option value=""&gt;-- Default order --&lt;/option&gt;
+    &lt;option value="asc" data-params='{"sort": "asc"}'&gt;Price: Low to High&lt;/option&gt;
+&lt;/select&gt;
+
+&lt;script&gt;
+function onSortChanged(newUrl, $select) {
+    // e.g. re-fetch results via AJAX using the new URL's params
+    console.log('URL updated to', newUrl);
+}
+&lt;/script&gt;</code></pre>
+                        </div>
+                    </div>
+
+                </section>
+
             </div>
         </div>
     </div>
@@ -822,5 +964,90 @@
     
     <!-- UtilsJsComponents -->
     <script src="utils-js-components.js"></script>
+	
+	<script type="text/javascript">
+		// Demo callback used by the "Select Go To" push/replace example above
+		function onSortChanged(newUrl, $select) {
+			$('#sortCallbackOutput').text('URL updated (no reload) to: ' + newUrl);
+		}
+
+		$( function() {			
+			/**
+			 *  @ event ---> normal form submit
+			 */
+			$('body').on('click', '#btnSubmit, form.needs-bs-validation button:submit', function(evt) {
+				evt.preventDefault();
+				let btn = $(evt.target);
+				let form = $(btn[0].form);
+				//let form = $('#normalForm');
+				let result = false;
+				
+				// console.log(btn, form); return false;
+				
+				// if(form.hasClass('needs-validation')) {						
+					result = ValidateForm(form, event);
+				//}
+				
+				if ( result == true ) { form.submit(); }
+			});
+			
+		}); // end $(function
+
+		/**
+		 *  This is to be used with on click event of the submit button, to validate a bootstrap form
+		 *  the value returned will be checked by the calling even handler function, so it is important
+		 *  return ValidateForm(form, event);
+		 */
+		function ValidateForm(form, event) 
+		{
+			event.preventDefault();
+			event.stopImmediatePropagation(); // !! WARNING !! if not adding this, there is a case when the form will be submited multiple times and add multiple entries in the db, check the notes above
+			
+			let form_valid = ValidationCheck(form, event);
+			
+			if(!form_valid)
+			{
+				console.log("form invalid");
+				return false;				
+			}
+			
+			return true;
+		}
+	
+	
+		/**
+		 *  use this to validate a bootstrap form
+		 *  
+		 *  you can use this if the form is loaded inside a modal
+		 *  add this to the <form> elem: onsubmit="return validationCheck( $(this) );" - it must return false if you want to prevent it from submitting
+		 */
+		function ValidationCheck(form, event = null, onValidCallback = null, onFailedCallback = null)
+		{
+			// add this css class to the form so the valid and invalid fields show
+			form.addClass('was-validated'); // !! this is needed so the invalid messages show
+			
+			// make sure some fields always pass validation, this is custom code, but .was-validated class is BS native
+			// add .always-valid to the parent element, or maybe it works on the input itself didn't try
+			let alwaysValid = form.find('.always-valid input');
+			if (alwaysValid.length > 0 ) {
+				alwaysValid.addClass('is-valid');
+			}
+			
+			// checkValidity() is a HTML5 method: https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#the-constraint-validation-api
+			// form[0].checkValidity() return boolean , true if form is valid, false if anything is invalid in the form
+			// by using 'form' here you get a jQuery object array. To access actual DOM properties you must select the first item in the array, which is the raw DOM element.
+			// console.log(form.find('.always-valid input')[0].validity); // try this to see what checkValidity() checks for
+			// doc: https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#the-constraint-validation-api
+			if (!form[0].checkValidity())
+			{				  
+				// if(typeof onFailedCallback === 'function' ) onFailedCallback();
+				return false;
+			}
+			
+			// if(typeof onValidCallback === 'function' )  onValidCallback();
+			return true;
+		}
+		
+	</script>
 </body>
 </html>
